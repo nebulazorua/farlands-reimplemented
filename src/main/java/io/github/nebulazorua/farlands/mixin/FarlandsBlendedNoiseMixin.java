@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import io.github.nebulazorua.farlands.Config;
 import io.github.nebulazorua.farlands.Farlands;
@@ -35,19 +34,24 @@ public class FarlandsBlendedNoiseMixin {
 	// Removes the Farlands patch and does dumbshit:tm: to make the farlands generate at a customizable distance
 
 	public void compute(DensityFunction.FunctionContext ctx, CallbackInfoReturnable<Double> cir) {
-		double d0 = (double)ctx.blockX() * this.xzMultiplier;
-		double d1 = (double)ctx.blockY() * this.yMultiplier;
-		double d2 = (double)ctx.blockZ() * this.xzMultiplier;
+        if (Math.abs(ctx.blockX()) > Config.xDistance - 5 && Math.abs(ctx.blockX()) < Config.xDistance + 5) {
+            Farlands.LOGGER.info("Mixin firing at X={}", ctx.blockX());
+        }
+        double relX = ctx.blockX() - Config.centerX;
+        double relZ = ctx.blockZ() - Config.centerZ;
 
-		// TODO: make this per-dimension perhaps
-		boolean inXLands = Mth.abs(ctx.blockX()) >= Config.xDistance;
-		boolean inZLands = Mth.abs(ctx.blockZ()) >= Config.zDistance;
+        double d0 = relX * this.xzMultiplier;
+        double d1 = (double)ctx.blockY() * this.yMultiplier;
+        double d2 = relZ * this.xzMultiplier;
 
-		if(inXLands)
-			d0 += Math.signum(ctx.blockX()) * Math.max(0, 12550825 - Config.xDistance) * this.xzMultiplier;
+        boolean inXLands = Mth.abs((float)relX) >= Config.xDistance;
+        boolean inZLands = Mth.abs((float)relZ) >= Config.zDistance;
 
-		if (inZLands)
-			d2 += Math.signum(ctx.blockZ()) * Math.max(0, 12550825 - Config.zDistance) * this.xzMultiplier;
+        if (inXLands)
+            d0 += Math.signum(relX) * Math.max(0, 12550825 - Config.xDistance) * this.xzMultiplier;
+
+        if (inZLands)
+            d2 += Math.signum(relZ) * Math.max(0, 12550825 - Config.zDistance) * this.xzMultiplier;
 
 		double d3 = d0 / this.xzFactor;
 		double d4 = d1 / this.yFactor;
